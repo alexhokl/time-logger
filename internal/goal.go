@@ -60,7 +60,11 @@ func (s *GoalService) CreateGoal(
 	logMutation(ctx, timeloggerv1.GoalService_CreateGoal_FullMethodName, user.UserID,
 		slog.Uint64("goal_id", uint64(loaded.ID)))
 
-	return &timeloggerv1.CreateGoalResponse{Goal: toProtoGoal(*loaded, user.Location)}, nil
+	out, err := toProtoGoal(*loaded, user.Location)
+	if err != nil {
+		return nil, toStatusError(err)
+	}
+	return &timeloggerv1.CreateGoalResponse{Goal: out}, nil
 }
 
 func (s *GoalService) ListGoals(
@@ -107,7 +111,11 @@ func (s *GoalService) ListGoals(
 
 	out := make([]*timeloggerv1.Goal, 0, len(goals))
 	for _, g := range goals {
-		out = append(out, toProtoGoal(g, user.Location))
+		goal, err := toProtoGoal(g, user.Location)
+		if err != nil {
+			return nil, toStatusError(err)
+		}
+		out = append(out, goal)
 	}
 
 	recordRecordsReturned(ctx, "ListGoals", "goal", len(out))
@@ -132,7 +140,11 @@ func (s *GoalService) GetGoal(
 		return nil, toStatusError(err)
 	}
 
-	return &timeloggerv1.GetGoalResponse{Goal: toProtoGoal(*goal, user.Location)}, nil
+	out, err := toProtoGoal(*goal, user.Location)
+	if err != nil {
+		return nil, toStatusError(err)
+	}
+	return &timeloggerv1.GetGoalResponse{Goal: out}, nil
 }
 
 func (s *GoalService) UpdateGoal(
@@ -220,7 +232,11 @@ func (s *GoalService) UpdateGoal(
 	logMutation(ctx, timeloggerv1.GoalService_UpdateGoal_FullMethodName, user.UserID,
 		slog.Uint64("goal_id", req.GetId()))
 
-	return &timeloggerv1.UpdateGoalResponse{Goal: toProtoGoal(*reloaded, user.Location)}, nil
+	out, err := toProtoGoal(*reloaded, user.Location)
+	if err != nil {
+		return nil, toStatusError(err)
+	}
+	return &timeloggerv1.UpdateGoalResponse{Goal: out}, nil
 }
 
 func (s *GoalService) DeleteGoal(

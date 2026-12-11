@@ -63,11 +63,20 @@ func (s *ReportService) GetGoalReport(
 			return nil, toStatusError(err)
 		}
 
+		protoStart, err := DateFromTime(periodStart)
+		if err != nil {
+			return nil, toStatusError(err)
+		}
+		protoEnd, err := DateFromTime(periodEnd)
+		if err != nil {
+			return nil, toStatusError(err)
+		}
+
 		item := &timeloggerv1.GoalProgress{
 			GoalId:           uint64(goal.ID),
 			Period:           periodToProto(goal.Period),
-			PeriodStart:      dateFromTime(periodStart),
-			PeriodEnd:        dateFromTime(periodEnd),
+			PeriodStart:      protoStart,
+			PeriodEnd:        protoEnd,
 			TargetSeconds:    goal.TargetSeconds,
 			ActualSeconds:    actual,
 			RemainingSeconds: goal.TargetSeconds - actual,

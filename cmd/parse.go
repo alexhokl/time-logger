@@ -11,6 +11,7 @@ import (
 
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/alexhokl/time-logger/internal"
 	timeloggerv1 "github.com/alexhokl/time-logger/proto/timelogger/v1"
 )
 
@@ -45,11 +46,11 @@ func parseDate(value string) (*timeloggerv1.Date, error) {
 	now := time.Now()
 	switch value {
 	case "today":
-		return dateOf(now), nil
+		return internal.DateFromTime(now)
 	case "yesterday":
-		return dateOf(now.AddDate(0, 0, -1)), nil
+		return internal.DateFromTime(now.AddDate(0, 0, -1))
 	case "tomorrow":
-		return dateOf(now.AddDate(0, 0, 1)), nil
+		return internal.DateFromTime(now.AddDate(0, 0, 1))
 	}
 
 	parsed, err := time.ParseInLocation(dateLayout, value, time.Local)
@@ -57,16 +58,7 @@ func parseDate(value string) (*timeloggerv1.Date, error) {
 		return nil, fmt.Errorf(
 			"invalid date %q: expected YYYY-MM-DD, today, yesterday or tomorrow", value)
 	}
-	return dateOf(parsed), nil
-}
-
-// dateOf converts an instant to a calendar Date in its own location.
-func dateOf(t time.Time) *timeloggerv1.Date {
-	return &timeloggerv1.Date{
-		Year:  int32(t.Year()),
-		Month: int32(t.Month()),
-		Day:   int32(t.Day()),
-	}
+	return internal.DateFromTime(parsed)
 }
 
 // parseTimestamp accepts any of dateTimeLayouts and returns a proto timestamp.

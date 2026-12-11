@@ -2,7 +2,10 @@ package internal
 
 import (
 	"context"
+	"fmt"
 	"time"
+
+	"github.com/alexhokl/helper/inthelper"
 
 	"github.com/alexhokl/time-logger/database"
 	timeloggerv1 "github.com/alexhokl/time-logger/proto/timelogger/v1"
@@ -64,8 +67,12 @@ func (s *ReportService) GetActivityHeatmap(
 	for day := from; !day.After(to); day = day.AddDate(0, 0, 1) {
 		key := day.Format(dayKeyLayout)
 		bucket := totals[key]
+		date, err := DateFromTime(day)
+		if err != nil {
+			return nil, toStatusError(err)
+		}
 		days = append(days, &timeloggerv1.HeatmapDay{
-			Date:         dateFromTime(day),
+			Date:         date,
 			TotalSeconds: bucket.seconds,
 			EntryCount:   bucket.count,
 			Level:        heatmapLevel(bucket.seconds, maxSeconds),
@@ -130,11 +137,14 @@ func (s *ReportService) GetStreaks(
 	}
 	endSpanOk(span)
 
-	streaks, activeDays := buildStreaks(from, to, totals, req.GetMinimumSeconds())
+	streaks, activeDays, err := buildStreaks(from, to, totals, req.GetMinimumSeconds())
+	if err != nil {
+		return nil, toStatusError(err)
+	}
 
 	response := &timeloggerv1.GetStreaksResponse{
 		Streaks:    streaks,
-		ActiveDays: int32(activeDays),
+		ActiveDays: activeDays,
 		Timezone:   user.Settings.Timezone,
 	}
 
@@ -230,12 +240,13 @@ func heatmapLevel(seconds, maxSeconds int64) int32 {
 }
 
 // buildStreaks walks the range day by day and collects maximal runs of days
-// meeting the minimum. Returned newest first, matching how a client lists them.
+// meeting the minimum. Returned newest first, matching how a client lists them,
+// together with the number of days with any tracked time.
 func buildStreaks(
 	from, to time.Time,
 	totals map[string]dayTotal,
 	minimumSeconds int64,
-) ([]*timeloggerv1.Streak, int) {
+) ([]*timeloggerv1.Streak, int32, error) {
 	var (
 		streaks    []*timeloggerv1.Streak
 		activeDays int
@@ -245,17 +256,26 @@ func buildStreaks(
 		previous   time.Time
 	)
 
-	flush := func() {
+	flush := func() error {
 		if runStart == nil {
-			return
+			return nil
+		}
+		startDate, err := DateFromTime(*runStart)
+		if err != nil {
+			return err
+		}
+		endDate, err := DateFromTime(previous)
+		if err != nil {
+			return err
 		}
 		streaks = append(streaks, &timeloggerv1.Streak{
-			StartDate:    dateFromTime(*runStart),
-			EndDate:      dateFromTime(previous),
+			StartDate:    startDate,
+			EndDate:      endDate,
 			Days:         runDays,
 			TotalSeconds: runSeconds,
 		})
 		runStart, runSeconds, runDays = nil, 0, 0
+		return nil
 	}
 
 	for day := from; !day.After(to); day = day.AddDate(0, 0, 1) {
@@ -267,7 +287,9 @@ func buildStreaks(
 		}
 
 		if !qualifies {
-			flush()
+			if err := flush(); err != nil {
+				return nil, 0, err
+			}
 			continue
 		}
 
@@ -279,12 +301,18 @@ func buildStreaks(
 		runDays++
 		previous = day
 	}
-	flush()
+	if err := flush(); err != nil {
+		return nil, 0, err
+	}
 
 	// Newest first.
 	for i, j := 0, len(streaks)-1; i < j; i, j = i+1, j-1 {
 		streaks[i], streaks[j] = streaks[j], streaks[i]
 	}
 
-	return streaks, activeDays
+	activeDaysCount, err := inthelper.ToInt32(activeDays)
+	if err != nil {
+		return nil, 0, fmt.Errorf("invalid active day count: %w", err)
+	}
+	return streaks, activeDaysCount, nil
 }

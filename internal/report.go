@@ -163,9 +163,18 @@ func (s *ReportService) periodReport(
 	recordReportComputeDuration(ctx, kind, float64(time.Since(started).Milliseconds()))
 	recordReportRowsReturned(ctx, kind, len(rows))
 
+	protoFrom, err := DateFromTime(fromDay)
+	if err != nil {
+		return nil, err
+	}
+	protoTo, err := DateFromTime(toDay)
+	if err != nil {
+		return nil, err
+	}
+
 	return &timeloggerv1.PeriodReport{
-		From:         dateFromTime(fromDay),
-		To:           dateFromTime(toDay),
+		From:         protoFrom,
+		To:           protoTo,
 		Rows:         rows,
 		TotalSeconds: totalSeconds,
 		EntryCount:   int64(len(entries)),

@@ -28,9 +28,11 @@ func (s *SettingsService) GetSettings(
 		return nil, err
 	}
 
-	return &timeloggerv1.GetSettingsResponse{
-		Settings: toProtoSettings(user.Settings, s.defaultProjectName(ctx, user)),
-	}, nil
+	settings, err := toProtoSettings(user.Settings, s.defaultProjectName(ctx, user))
+	if err != nil {
+		return nil, toStatusError(err)
+	}
+	return &timeloggerv1.GetSettingsResponse{Settings: settings}, nil
 }
 
 // UpdateSettings changes the user's preferences.
@@ -114,9 +116,11 @@ func (s *SettingsService) UpdateSettings(
 		logMutation(ctx, timeloggerv1.SettingsService_UpdateSettings_FullMethodName, user.UserID)
 	}
 
-	return &timeloggerv1.UpdateSettingsResponse{
-		Settings: toProtoSettings(refreshed.Settings, s.defaultProjectName(ctx, refreshed)),
-	}, nil
+	settings, err := toProtoSettings(refreshed.Settings, s.defaultProjectName(ctx, refreshed))
+	if err != nil {
+		return nil, toStatusError(err)
+	}
+	return &timeloggerv1.UpdateSettingsResponse{Settings: settings}, nil
 }
 
 // defaultProjectName resolves the display name of the configured default

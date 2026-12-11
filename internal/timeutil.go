@@ -1,7 +1,10 @@
 package internal
 
 import (
+	"fmt"
 	"time"
+
+	"github.com/alexhokl/helper/inthelper"
 
 	timeloggerv1 "github.com/alexhokl/time-logger/proto/timelogger/v1"
 )
@@ -9,15 +12,23 @@ import (
 // DefaultTimezone is used for a user who has never saved a settings row.
 const DefaultTimezone = "Asia/Hong_Kong"
 
-// dateFromTime converts an instant, already expressed in the target location,
-// into a calendar Date.
-func dateFromTime(t time.Time) *timeloggerv1.Date {
+// DateFromTime converts an instant, already expressed in the target location,
+// into a calendar Date. It fails if a component is out of the range of int32.
+func DateFromTime(t time.Time) (*timeloggerv1.Date, error) {
 	year, month, day := t.Date()
-	return &timeloggerv1.Date{
-		Year:  int32(year),
-		Month: int32(month),
-		Day:   int32(day),
+	y, err := inthelper.ToInt32(year)
+	if err != nil {
+		return nil, fmt.Errorf("invalid year: %w", err)
 	}
+	m, err := inthelper.ToInt32(month)
+	if err != nil {
+		return nil, fmt.Errorf("invalid month: %w", err)
+	}
+	d, err := inthelper.ToInt32(day)
+	if err != nil {
+		return nil, fmt.Errorf("invalid day: %w", err)
+	}
+	return &timeloggerv1.Date{Year: y, Month: m, Day: d}, nil
 }
 
 // startOfDay returns midnight at the beginning of the given calendar date in

@@ -1,9 +1,11 @@
 package internal
 
 import (
+	"fmt"
 	"sort"
 	"time"
 
+	"github.com/alexhokl/helper/inthelper"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/alexhokl/time-logger/database"
@@ -103,12 +105,16 @@ func tagNames(tags []database.Tag) []string {
 	return names
 }
 
-func toProtoGoal(g database.Goal, loc *time.Location) *timeloggerv1.Goal {
+func toProtoGoal(g database.Goal, loc *time.Location) (*timeloggerv1.Goal, error) {
+	startDate, err := DateFromTime(g.StartDate.In(loc))
+	if err != nil {
+		return nil, fmt.Errorf("start date of goal %d: %w", g.ID, err)
+	}
 	goal := &timeloggerv1.Goal{
 		Id:          uint64(g.ID),
 		TargetHours: float64(g.TargetSeconds) / 3600,
 		Period:      periodToProto(g.Period),
-		StartDate:   dateFromTime(g.StartDate.In(loc)),
+		StartDate:   startDate,
 	}
 
 	if g.ProjectID != nil {
@@ -124,23 +130,35 @@ func toProtoGoal(g database.Goal, loc *time.Location) *timeloggerv1.Goal {
 		goal.TaskName = g.Task.Name
 	}
 	if g.EndDate != nil {
-		goal.EndDate = dateFromTime(g.EndDate.In(loc))
+		endDate, err := DateFromTime(g.EndDate.In(loc))
+		if err != nil {
+			return nil, fmt.Errorf("end date of goal %d: %w", g.ID, err)
+		}
+		goal.EndDate = endDate
 	}
 
-	return goal
+	return goal, nil
 }
 
-func toProtoSettings(s database.UserSetting, projectName string) *timeloggerv1.Settings {
+func toProtoSettings(s database.UserSetting, projectName string) (*timeloggerv1.Settings, error) {
+	weekStartsOn, err := inthelper.ToInt32(s.WeekStartsOn)
+	if err != nil {
+		return nil, fmt.Errorf("invalid week start: %w", err)
+	}
+	roundingMinutes, err := inthelper.ToInt32(s.RoundingMinutes)
+	if err != nil {
+		return nil, fmt.Errorf("invalid rounding minutes: %w", err)
+	}
 	settings := &timeloggerv1.Settings{
 		Timezone:        s.Timezone,
-		WeekStartsOn:    timeloggerv1.DayOfWeek(s.WeekStartsOn),
-		RoundingMinutes: int32(s.RoundingMinutes),
+		WeekStartsOn:    timeloggerv1.DayOfWeek(weekStartsOn),
+		RoundingMinutes: roundingMinutes,
 	}
 	if s.DefaultProjectID != nil {
 		settings.DefaultProjectId = uint64(*s.DefaultProjectID)
 		settings.DefaultProjectName = projectName
 	}
-	return settings
+	return settings, nil
 }
 
 // uintPtr converts a proto uint64 identifier into the nullable uint the models
