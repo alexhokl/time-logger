@@ -6,9 +6,14 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"time"
 
 	pserver "github.com/alexhokl/privateserver/server"
 )
+
+// readHeaderTimeout limits how long a client may take to send request
+// headers, guarding the HTTP server against Slowloris attacks.
+const readHeaderTimeout = 10 * time.Second
 
 // redirectServer wraps the plain-HTTP listener the Tailscale integration
 // provides, which answers port 80 with a redirect to HTTPS.
@@ -75,7 +80,7 @@ func buildListeners(ctx context.Context) (*pserver.Server, net.Listener, *redire
 	if redirectListener != nil && redirectHandler != nil {
 		redirect = &redirectServer{
 			listener: redirectListener,
-			server:   &http.Server{Handler: redirectHandler},
+			server:   &http.Server{Handler: redirectHandler, ReadHeaderTimeout: readHeaderTimeout},
 		}
 	}
 
