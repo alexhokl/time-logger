@@ -1,6 +1,6 @@
 module github.com/alexhokl/time-logger
 
-go 1.26
+go 1.27.5
 
 tool (
 	github.com/bufbuild/buf/cmd/buf

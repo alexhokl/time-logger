@@ -1,4 +1,4 @@
-FROM golang:1.26-alpine3.22 AS builder
+FROM golang:1.27-alpine3.25 AS builder
 
 # git is needed for module downloads; build-base supplies the C toolchain that
 # the SQLite driver requires.
@@ -24,7 +24,7 @@ COPY . .
 # The musl tag selects the SQLite build appropriate for Alpine's libc.
 RUN go install -tags musl
 
-FROM alpine:3.22 AS dev
+FROM alpine:3.25 AS dev
 
 # tzdata provides the IANA timezone database. Without it every date-only input
 # and every report boundary would silently fall back to UTC, which is exactly

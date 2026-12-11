@@ -21,7 +21,7 @@ steps:
   # published. A tag-triggered build is the last chance to catch a regression
   # before it is deployed, and the suite is fast enough that gating on it costs
   # almost nothing.
-  - name: "golang:1.26"
+  - name: "golang:1.27"
     id: Test
     waitFor: ["-"]
     entrypoint: go
