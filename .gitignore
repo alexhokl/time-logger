@@ -53,3 +53,6 @@ mobile/*.iml
 
 # Generated coverage reports
 coverage.html
+
+# Test and benchmark artefacts (Taskfile)
+benchmarks/
