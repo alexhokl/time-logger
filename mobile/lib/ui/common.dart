@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_helper/format.dart';
 
 // The formatting helpers, empty and error states and showMessage are shared
