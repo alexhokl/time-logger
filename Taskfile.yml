@@ -65,9 +65,10 @@ tasks:
   lint:
     desc: Lint (Go, protobuf and Flutter)
     cmds:
-      - golangci-lint run
+      # No limits: by default, only 3 issues with the same text are shown.
+      - golangci-lint run --max-same-issues 0 --max-issues-per-linter 0
       - go tool buf lint
-      - cd mobile && dart analyze
+      - cd mobile && flutter analyze --no-pub
 
   sec:
     desc: Security check

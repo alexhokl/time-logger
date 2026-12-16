@@ -15,7 +15,7 @@ same data.
 ```sh
 task build      # compile everything
 task test       # go test ./... plus flutter test
-task lint       # golangci-lint, buf lint, dart analyze
+task lint       # golangci-lint, buf lint, flutter analyze
 task proto      # regenerate Go and Dart from the protos
 ```
 

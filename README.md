@@ -267,7 +267,7 @@ timer or entry from a sentence, or schedule a reminder that opens one.
 ```sh
 task            # list every task
 task test       # Go and Flutter tests
-task lint       # golangci-lint, buf lint, dart analyze
+task lint       # golangci-lint, buf lint, flutter analyze
 task proto      # regenerate Go and Dart from the protos
 task run        # server against a scratch database
 task run-flutter
