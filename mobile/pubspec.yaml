@@ -54,3 +54,8 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+
+  # Build release and profile macOS apps for Apple Silicon only, instead of
+  # universal binaries. Same as `flutter config --enable-macos-arm64-only`.
+  config:
+    enable-macos-arm64-only: true
